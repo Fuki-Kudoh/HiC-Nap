@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use HiC-Nap in published research, please cite it using the metadata below."
+title: "HiC-Nap: A restartable chunk-based Hi-C preprocessing pipeline"
+type: software
+authors:
+  - given-names: Fuki
+    family-names: Kudoh
+    orcid: "https://orcid.org/0000-0001-8986-4216"
+abstract: >-
+  HiC-Nap is a restartable, chunk-based Hi-C preprocessing pipeline designed
+  for large-scale Hi-C data analysis on local Linux workstations. The pipeline
+  processes paired-end FASTQ files in manageable chunks, followed by global
+  merging, deduplication, and generation of indexed valid pairs. It supports
+  contact matrix generation in Cooler (.cool and .mcool) and Juicer (.hic)
+  formats. HiC-Nap emphasizes conservative restart behavior, intermediate
+  output validation, and flexible resource management.
+version: 0.3.2
+repository-code: "https://github.com/Fuki-Kudoh/HiC-Nap"
+license: MIT
+keywords:
+  - Hi-C
+  - 3D genome
+  - Chromatin architecture
+  - Bioinformatics
+  - Genomics
+  - Research software
+  - Reproducibility

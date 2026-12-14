@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
+HIC_NAP_VERSION="0.3.2"
+
+if [[ "${1:-}" == "--version" ]]; then
+  printf 'HiC-Nap %s\n' "$HIC_NAP_VERSION"
+  exit 0
+fi
+
 SAMPLE=""
 R1=""
 R2=""
@@ -54,6 +61,8 @@ Usage:
     --outdir /path/to/outdir
 
 Optional:
+  --version
+  -h, --help
   --threads 14
   --chunk-size 10000000
   --chunk-validate-mode light|strict
@@ -568,6 +577,7 @@ completed_chunk_count() {
 
 print_run_summary() {
   progress_msg "run summary:"
+  progress_msg "  HiC-Nap version: ${HIC_NAP_VERSION}"
   progress_msg "  sample: ${SAMPLE}"
   progress_msg "  input R1: ${R1}"
   progress_msg "  input R2: ${R2}"
@@ -1705,6 +1715,7 @@ parse_args() {
       --matrix-only) MATRIX_ONLY=1; shift ;;
       --cool-base-res) COOL_BASE_RES="$2"; shift 2 ;;
       --mcool-resolutions) MCOOL_RESOLUTIONS="$2"; shift 2 ;;
+      --version) printf 'HiC-Nap %s\n' "$HIC_NAP_VERSION"; exit 0 ;;
       -h|--help) usage; exit 0 ;;
       *) usage >&2; exit 2 ;;
     esac
