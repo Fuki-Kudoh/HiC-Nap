@@ -3,6 +3,8 @@
   <img src="assets/HiC-Nap_logo.png" alt="HiC-Nap logo" width="500">
 </p>
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25182124.svg)](https://doi.org/10.5281/zenodo.25182124)
+
 HiC-Nap is a conservative, restartable Hi-C preprocessing pipeline for paired-end FASTQ files on local Linux workstations. It splits large inputs into manageable chunks, supports incremental processing across multiple computing sessions, and validates intermediate outputs before reusing them. Completed chunks are globally merged and deduplicated to produce BGZF-compressed, pairix-indexed valid pairs:
 
 ```text
@@ -406,8 +408,10 @@ This version does not provide:
 
 ## Citation
 
-Please cite HiC-Nap when using it in published research. Until a DOI-based citation is available, use the following provisional citation:
+Please cite HiC-Nap v0.3.2 when using it in published research:
 
-> Fuki Kudoh. *HiC-Nap: A restartable chunk-based Hi-C preprocessing pipeline* (version 0.3.2). https://github.com/Fuki-Kudoh/HiC-Nap
+> Kudoh, F. (2026). *HiC-Nap: A restartable chunk-based Hi-C preprocessing pipeline* (Version 0.3.2) [Computer software]. Zenodo. [https://doi.org/10.5281/zenodo.25182125](https://doi.org/10.5281/zenodo.25182125)
 
-Machine-readable citation metadata is available in [`CITATION.cff`](CITATION.cff). A DOI and DOI badge will be added after the release has been archived by Zenodo.
+The [Concept DOI](https://doi.org/10.5281/zenodo.25182124) identifies HiC-Nap across all archived versions. The [version-specific DOI](https://doi.org/10.5281/zenodo.25182125) identifies the exact v0.3.2 release and should be preferred when reporting reproducible computational analyses.
+
+The archived release and official metadata are available in [Zenodo record 25182125](https://zenodo.org/records/25182125). Machine-readable citation metadata is available in [`CITATION.cff`](CITATION.cff).

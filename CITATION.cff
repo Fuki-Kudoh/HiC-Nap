@@ -15,6 +15,13 @@ abstract: >-
   formats. HiC-Nap emphasizes conservative restart behavior, intermediate
   output validation, and flexible resource management.
 version: 0.3.2
+# Update or remove the version-specific DOI and release date before publishing a newer release.
+doi: "10.5281/zenodo.25182125"
+date-released: "2026-12-14"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25182124"
+    description: "Concept DOI representing all versions of HiC-Nap"
 repository-code: "https://github.com/Fuki-Kudoh/HiC-Nap"
 license: MIT
 keywords:
