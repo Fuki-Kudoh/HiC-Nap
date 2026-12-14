@@ -2,20 +2,40 @@
 <p align="center">
   <img src="assets/HiC-Nap_logo.png" alt="HiC-Nap logo" width="500">
 </p>
-HiC-Nap is a conservative, restartable, chunk-based Hi-C preprocessing pipeline for paired-end FASTQ files on a local Linux workstation.
 
-Version 0.2.x runs chunk-level preprocessing, then globally merges and deduplicates all selected chunk `pairsam.gz` files to produce a BGZF-compressed, pairix-indexed sample-level valid pairs file:
+HiC-Nap is a conservative, restartable Hi-C preprocessing pipeline for paired-end FASTQ files on local Linux workstations. It splits large inputs into manageable chunks, supports incremental processing across multiple computing sessions, and validates intermediate outputs before reusing them. Completed chunks are globally merged and deduplicated to produce BGZF-compressed, pairix-indexed valid pairs:
 
 ```text
 outdir/pairs/SAMPLE.valid.pairs.gz
 outdir/pairs/SAMPLE.valid.pairs.gz.px2
 ```
 
-Version 0.3.0 adds a restartable matrix-generation phase after valid pairs are complete.
+HiC-Nap can then generate Cooler `.cool` and multiresolution `.mcool` matrices and Juicer `.hic` matrices. Reference preparation accepts a user-supplied genome FASTA and enzyme, including custom genomes.
+
+## Installation
+
+HiC-Nap is distributed as source code and does not require a Python package installation. To obtain the versioned release from GitHub:
+
+```bash
+git clone https://github.com/Fuki-Kudoh/HiC-Nap.git
+cd HiC-Nap
+git fetch --tags
+git checkout v0.3.2
+chmod +x hic_chunk_pipeline.sh split_pe_fastq.py
+./hic_chunk_pipeline.sh --version
+```
+
+The final command should print:
+
+```text
+HiC-Nap 0.3.2
+```
+
+Alternatively, download and extract the v0.3.2 source archive from the GitHub Releases page, then run the `chmod` and version-check commands above from the extracted directory. The pipeline may be invoked by absolute path from any working directory. Install the dependencies for the intended execution mode and make their commands available in `PATH` before starting an analysis.
 
 ## Requirements
 
-The pipeline is written as Bash plus a small Python standard-library FASTQ splitter. The following commands must be available in `PATH`:
+The pipeline is Bash plus a small Python standard-library FASTQ splitter. A normal preprocessing run requires these commands in `PATH`:
 
 - `fastqc`
 - `trim_galore`
@@ -25,11 +45,22 @@ The pipeline is written as Bash plus a small Python standard-library FASTQ split
 - `pairix`
 - `bgzip`
 - `cooler`
-- `juicer_tools`
 - `gzip`
 - `python3`
 
-HiC-Nap calls `bgzip` during `pairtools split` to ensure the final valid pairs output is compatible with pairix indexing.
+The default run also requires `juicer_tools` for `.hic` output. A Java runtime is required by typical FastQC and Juicer Tools installations unless it is provided by those installations. Trim Galore also needs its own runtime dependencies, including Cutadapt. HiC-Nap calls `bgzip` during `pairtools split` so the final valid pairs output is compatible with pairix indexing.
+
+Standard Linux system utilities used by the script include `awk`, `basename`, `cat`, `cut`, `date`, `dirname`, `find`, `grep`, `mkdir`, `mv`, `rm`, `sleep`, `sort`, `tail`, `tee`, and `tr`. The script uses `flock` when it is available and otherwise falls back to atomic lock directories, so `flock` is recommended but not mandatory.
+
+Requirements vary by mode:
+
+- `--no-hic` omits Juicer `.hic` generation and the `juicer_tools` requirement.
+- `--no-matrix` omits both final matrix formats, but `cooler` remains required in a normal preprocessing run because `cooler digest` prepares restriction fragments.
+- `--no-cool` omits `.cool` and `.mcool` generation; `cooler` is still required when chunk preprocessing prepares restriction fragments.
+- `--skip-chunks` omits FastQC, Trim Galore, BWA alignment and indexing, Python-based splitting, and restriction digestion, but still requires `pairtools`, `pairix`, `bgzip`, and `gzip` for sample-level merging and valid-pairs generation. When matrices are enabled, it also requires `samtools` and the tools for the selected matrix outputs.
+- `--matrix-only` requires `samtools`, `pairix`, and `gzip`, plus `cooler` for Cooler outputs and/or `juicer_tools` for `.hic` output. It does not require the chunk-preprocessing tools.
+
+HiC-Nap does not currently declare minimum supported dependency versions or tested version ranges. Record the versions used for a production analysis as part of the analysis provenance.
 
 ## Usage
 
@@ -48,6 +79,8 @@ HiC-Nap calls `bgzip` during `pairtools split` to ensure the final valid pairs o
 Optional arguments:
 
 ```bash
+--version
+-h, --help
 --threads 14
 --chunk-size 10000000
 --chunk-validate-mode light|strict
@@ -85,8 +118,8 @@ Example for a small test run:
   --genome-name mm10 \
   --genome-fa /path/to/mm10.fa \
   --enzyme MboI \
-  --workdir /Storage/hic_work \
-  --outdir /data/hic_project \
+  --workdir /path/to/hic_work \
+  --outdir /path/to/hic_output \
   --threads 4 \
   --chunk-size 25000
 ```
@@ -105,6 +138,8 @@ outdir/
     SAMPLE/
   pairs/
   stats/
+  cool/
+  hic/
   chunks/SAMPLE/
     fastq/
     processed/
@@ -135,7 +170,7 @@ outdir/stats/SAMPLE.dedup.stats
 outdir/status/SAMPLE/chunk_pairsam.list
 ```
 
-The v0.3.0 matrix phase then produces:
+The matrix phase then produces:
 
 ```text
 outdir/cool/SAMPLE.10000.cool
@@ -149,9 +184,9 @@ Status files contain exactly one value: `null`, `running`, `done`, or `failed`.
 
 A step is complete only when its status is `done` and its expected output validates. On restart, any missing, invalid, `running`, `failed`, or `null` step is rerun conservatively. The script deletes that step’s output and downstream intermediates before rerunning.
 
-In v0.2.0, `pipeline.status = done` means chunk outputs validate and the final valid pairs file plus pairix index exist and validate. Completed chunks alone are not enough for final pipeline completion.
+For historical v0.2.x output directories, `pipeline.status = done` means chunk outputs validate and the final valid pairs file plus pairix index exist and validate. Completed chunks alone are not enough for final pipeline completion.
 
-In v0.3.0 default runs, `pipeline.status = done` means valid pairs and enabled matrix outputs validate. Use `--no-matrix` to stop after the v0.2.x valid-pairs phase.
+In current default runs, `pipeline.status = done` means valid pairs and enabled matrix outputs validate. Use `--no-matrix` to stop after the valid-pairs phase.
 
 The sample lock is stored at:
 
@@ -238,7 +273,7 @@ This validates the existing `chunk.selected.sorted.pairsam.gz` files and then ru
 
 ## Matrix Generation
 
-By default, HiC-Nap v0.3.0 runs matrix generation after `outdir/pairs/SAMPLE.valid.pairs.gz` and its `.px2` pairix index validate. If those valid-pairs outputs already exist and validate, the script skips chunk preprocessing, merge, deduplication, split-pairs, and pairix indexing, then proceeds directly to matrix generation.
+By default, current HiC-Nap releases run matrix generation after `outdir/pairs/SAMPLE.valid.pairs.gz` and its `.px2` pairix index validate. If those valid-pairs outputs already exist and validate, the script skips chunk preprocessing, merge, deduplication, split-pairs, and pairix indexing, then proceeds directly to matrix generation.
 
 Matrix generation writes restartable statuses:
 
@@ -259,7 +294,7 @@ juicer_tools pre -j THREADS outdir/pairs/SAMPLE.valid.pairs.gz outdir/hic/SAMPLE
 
 The `.hic` command uses the `chrom.sizes` path rather than only a genome name, so custom genomes are supported.
 
-To upgrade an existing v0.2.x output directory directly to v0.3.0 matrices:
+To add matrices to an existing compatible v0.2.x or v0.3.x output directory:
 
 ```bash
 ./hic_chunk_pipeline.sh \
@@ -280,6 +315,7 @@ Example output:
 
 ```text
 [HiC-Nap] run summary:
+[HiC-Nap]   HiC-Nap version: 0.3.2
 [HiC-Nap]   sample: SAMPLE_ID
 [HiC-Nap]   input R1: /path/to/sample_R1.fastq.gz
 [HiC-Nap]   input R2: /path/to/sample_R2.fastq.gz
@@ -360,15 +396,18 @@ Outputs:
 
 ## Current Non-goals
 
-This version does not implement:
+This version does not provide:
 
-- `cooler cload`
-- `cooler zoomify`
-- `.cool` output
-- `.mcool` output
-- Juicer `.hic` generation
 - Hi-C QC summary
 - preseq
 - BAM output
 - multi-sample workflow
 - parallel sample scheduling
+
+## Citation
+
+Please cite HiC-Nap when using it in published research. Until a DOI-based citation is available, use the following provisional citation:
+
+> Fuki Kudoh. *HiC-Nap: A restartable chunk-based Hi-C preprocessing pipeline* (version 0.3.2). https://github.com/Fuki-Kudoh/HiC-Nap
+
+Machine-readable citation metadata is available in [`CITATION.cff`](CITATION.cff). A DOI and DOI badge will be added after the release has been archived by Zenodo.
